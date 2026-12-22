@@ -133,13 +133,19 @@ async function main() {
       fs.rmSync(tmp,{recursive:true,force:true});
     }
   }
-  if (mode==='build' || mode==='verify') for (const {profile,script,strings,ranges} of results) {
-    const dir = '01_Portalアップロード用/'+folder(profile);
-    fs.mkdirSync(dir,{recursive:true});
-    fs.writeFileSync(dir+'/script.ts',script);
-    fs.writeFileSync(dir+'/strings.json',JSON.stringify(strings,null,2)+'\n');
-    fs.writeFileSync('04_検査結果/'+folder(profile)+'/built-lines.json',JSON.stringify(ranges,null,2)+'\n');
-    console.log('Built '+dir+'/script.ts + strings.json');
+  if (mode==='build' || mode==='verify') {
+    try {
+      require('./publish.cjs')(results.map(({profile,script,strings,ranges})=>({
+        folder:folder(profile),ranges,
+        bytes:{'script.ts':script,'strings.json':JSON.stringify(strings,null,2)+'\n'}
+      })));
+    } catch (error) {
+      for (const {profile} of results) {
+        fs.writeFileSync('04_検査結果/'+folder(profile)+'/latest.txt','FAIL output: '+error.message+'\n');
+      }
+      throw error;
+    }
+    for (const {profile} of results) console.log('Built 01_Portalアップロード用/'+folder(profile)+'/script.ts + strings.json');
   }
   console.log('PASS '+mode);
 }

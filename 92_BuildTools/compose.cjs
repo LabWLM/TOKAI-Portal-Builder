@@ -5,13 +5,13 @@ const read = file => new TextDecoder('utf-8', {fatal: true}).decode(fs.readFileS
 const json = file => JSON.parse(read(file));
 
 function plan(update = false) {
-  const order = json('order.json');
-  assert(order && !Array.isArray(order) && Array.isArray(order.default), 'order.json needs a default list');
+  const order = json('結合順序.json');
+  assert(order && !Array.isArray(order) && Array.isArray(order.default), '結合順序.json needs a default list');
   const files = [];
   function scan(dir) {
-    for (const e of fs.readdirSync('src/' + dir, {withFileTypes:true})) {
+    for (const e of fs.readdirSync('02_編集用ソース/' + dir, {withFileTypes:true})) {
       const file = dir + e.name;
-      assert(!e.isSymbolicLink(), 'Link in src: ' + file);
+      assert(!e.isSymbolicLink(), 'Link in 02_編集用ソース: ' + file);
       if (e.isDirectory()) scan(file + '/');
       else if (/\.ts$/i.test(file)) {
         assert(!/\.d\.ts$/i.test(file) && !/[\s#]/.test(file), 'Unsupported path: ' + file);
@@ -29,9 +29,9 @@ function plan(update = false) {
   const missing = files.filter(f => !known.has(f)).sort();
   if (missing.length && update) {
     order.default.push(...missing);
-    fs.writeFileSync('order.json', JSON.stringify(order, null, 2) + '\n');
+    fs.writeFileSync('結合順序.json', JSON.stringify(order, null, 2) + '\n');
     console.log('Appended to default; review order:', missing.join(', '));
-  } else assert(!missing.length, 'Register in order.json: ' + missing.join(', '));
+  } else assert(!missing.length, 'Register in 結合順序.json: ' + missing.join(', '));
   return order;
 }
 
@@ -39,7 +39,7 @@ function compose(parts, ts) {
   const ranges = [];
   let line = 1;
   const script = parts.map(file => {
-    const text = read('src/' + file).replace(/\r\n?/g, '\n');
+    const text = read('02_編集用ソース/' + file).replace(/\r\n?/g, '\n');
     const fragment = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const err = fragment.parseDiagnostics[0];
     if (err) throw Error(file + ':' + (fragment.getLineAndCharacterOfPosition(err.start).line+1) +
@@ -51,7 +51,7 @@ function compose(parts, ts) {
     line = end + 1;
     return body;
   }).join('');
-  const strings = json('src/strings.json');
+  const strings = json('02_編集用ソース/strings.json');
   assert(strings && typeof strings === 'object' && !Array.isArray(strings), 'strings.json must be a JSON object');
   return {script, ranges, strings};
 }

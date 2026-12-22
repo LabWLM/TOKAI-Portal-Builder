@@ -1,1 +1,3 @@
-docs/**/*.md text eol=lf
+03_開発資料/**/*.md text eol=lf
+93_同梱ライブラリ/** -text
+*.bat text eol=crlf

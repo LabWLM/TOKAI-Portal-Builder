@@ -1,11 +1,12 @@
 'use strict';
+const folder = require('./profile-folder.cjs');
 const fs = require('node:fs');
 
 // Resolve against the combined program. A local variable with the same name
 // as a global must never create a dependency.
 module.exports = function dependencies(ts, program, file, ranges, profile, lock) {
   const source = program.getSourceFile(file);
-  const dir = 'logs/'+profile+'/';
+  const dir = '04_検査ログ/'+folder(profile)+'/';
   const checker = program.getTypeChecker();
   const line = node => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
   const part = node => {
@@ -146,8 +147,8 @@ module.exports = function dependencies(ts, program, file, ranges, profile, lock)
     byPair.get(pair).push(name);
   }
   const report = [...byPair].map(([pair,names]) => pair+' '+names.join(' ')).join('\n')+'\n';
-  fs.writeFileSync('logs/'+profile+'/dependencies.txt',report);
-  fs.writeFileSync('logs/'+profile+'/public-api.txt',[...api.keys()].sort().map(k=>k+api.get(k)).join('\n')+'\n');
+  fs.writeFileSync('04_検査ログ/'+folder(profile)+'/dependencies.txt',report);
+  fs.writeFileSync('04_検査ログ/'+folder(profile)+'/public-api.txt',[...api.keys()].sort().map(k=>k+api.get(k)).join('\n')+'\n');
   // Show back edges as warnings. Callback cycles can be intentional.
   const edges = new Map();
   for (const pair of byPair.keys()) {
@@ -176,17 +177,17 @@ module.exports = function dependencies(ts, program, file, ranges, profile, lock)
   }), '}'];
   fs.writeFileSync(dir+'graph.dot',graph.join('\n')+'\n');
   require('./reports.cjs')(ts,checker,source,ranges,profile,byPair,cycles,writes);
-  console.log('Generated docs/'+profile+'/ (variables, parameters, dependencies)');
-  const contract = 'contracts/'+profile+'.txt';
+  console.log('Generated 03_開発資料/'+folder(profile)+'/ (variables, parameters, dependencies)');
+  const contract = '05_依存許可一覧/'+folder(profile)+'.txt';
   fs.writeFileSync(dir+'dependency-errors.txt','');
   if (lock) {
-    fs.mkdirSync('contracts',{recursive:true});
+    fs.mkdirSync('05_依存許可一覧',{recursive:true});
     fs.writeFileSync(contract,report);
     console.log('Updated '+contract);
     return;
   }
   if (!fs.existsSync(contract)) {
-    throw Error('Missing '+contract+'. Review '+dir+'dependencies.txt then run node tools/build.cjs lock '+profile);
+    throw Error('Missing '+contract+'. Review '+dir+'dependencies.txt then run node 92_BuildTools/build.cjs lock '+profile);
   }
   const allowed = new Set();
   for (const row of fs.readFileSync(contract,'utf8').split(/\r?\n/)) {
@@ -198,9 +199,9 @@ module.exports = function dependencies(ts, program, file, ranges, profile, lock)
   const stale = [...allowed].filter(key=>!links.has(key));
   if (bad.length || stale.length) {
     const details = bad.map(key=>'NEW '+links.get(key)+' '+key).concat(stale.map(key=>'UNUSED '+key));
-    fs.writeFileSync('logs/'+profile+'/dependency-errors.txt',details.join('\n')+'\n');
-    throw Error('Dependency contract changed. Review logs/'+profile+'/dependency-errors.txt\n'+details.slice(0,6).join('\n'));
+    fs.writeFileSync('04_検査ログ/'+folder(profile)+'/dependency-errors.txt',details.join('\n')+'\n');
+    throw Error('Dependency contract changed. Review 04_検査ログ/'+folder(profile)+'/dependency-errors.txt\n'+details.slice(0,6).join('\n'));
   }
-  fs.writeFileSync('logs/'+profile+'/dependency-errors.txt','');
+  fs.writeFileSync('04_検査ログ/'+folder(profile)+'/dependency-errors.txt','');
   console.log('PASS dependencies: '+byPair.size+' file pairs, '+links.size+' named references');
 };

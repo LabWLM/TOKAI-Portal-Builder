@@ -12,7 +12,7 @@ module.exports = function create(name) {
   const dest = path.resolve('..',name);
   fs.mkdirSync(dest);
   for (const file of ['tools','vendor','README-ja.md','README.md','.gitignore','THIRD-PARTY.md','LICENSE',
-    'Build.bat','Verify.bat','Check.bat','Setup.bat','NewProject.bat','UpdateOrder.bat']) {
+    'Docs.bat','Build.bat','Verify.bat','Check.bat','Setup.bat','NewProject.bat','UpdateOrder.bat']) {
     fs.cpSync(file,path.join(dest,file),{recursive:true});
   }
   for (const dir of ['src','contracts','tests']) fs.mkdirSync(path.join(dest,dir));

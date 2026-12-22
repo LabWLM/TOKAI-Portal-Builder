@@ -1,8 +1,24 @@
-# TOKAI Portal Builder 1.0.0
+# TOKAI Portal Builder 1.1.0
 
 BF6 Portal 用の TypeScript を複数ファイルで管理し、Portal に渡す script.ts と strings.json を生成する非公式の開発ツールです。Node.js 上で動き、Codex、Git、npm install は不要です。Conquest のコードや EA の SDK は含みません。
 
 GitHub で **Use this template → Create a new repository** を選ぶと、自分のリポジトリで開発を始められます。
+
+## 自動生成ドキュメント
+
+**Docs.bat** を実行すると、全構成の資料を docs/構成名/ に出力します。ゲームのビルドと模擬試験は行いません。Check.bat と Build.bat では標準構成、Verify.bat では全構成の資料も更新されます。コマンドは `node tools/build.cjs docs` です。
+
+| 資料 | 確認できること |
+|---|---|
+| [変数台帳](docs/default/variables.md) | 定義行、スコープ、変数名、型、初期式、参照・書き込み行 |
+| [引数仕様書](docs/default/parameters.md) | 関数・メソッドごとの引数の順序、型、必須・任意・既定値・可変長、戻り値、呼び出し元 |
+| [依存関係図](docs/default/dependencies.md) | ファイル間の参照方向、利用する名前、書き込み、循環の例 |
+
+GitHub では図を Mermaid で表示し、行番号のリンクから分割前の各ソースを開けます。サンプルでは short 構成の変数台帳にだけ Short.ts による targetKills の書き込みが記録されます。
+
+資料は型検査後、依存関係の承認やテストより先に更新します。確認中の変更も載るため、ビルドの合否はコマンドの終了結果で確認してください。型エラー時は前の資料が残ります。GitHub 上で更新するには変更したソースと生成済み資料を一緒にコミットします。初期式や既定値も出力するため、公開前に内容を確認してください。
+
+解析は静的です。宣言を伴う変数とクラスフィールドを対象とし、引数は仕様書に分けています。呼び出し先の動的な切り替え、メソッド内部の副作用、ゲーム側のイベント呼び出しをすべて追跡することはできません。資料機能の回帰試験は `node tools/reports.test.cjs` で実行できます。
 
 ## 初めて使う方へ
 

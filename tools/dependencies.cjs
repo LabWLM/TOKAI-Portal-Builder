@@ -62,6 +62,7 @@ module.exports = function dependencies(ts, program, file, ranges, profile, lock)
     ts.forEachChild(n,collect);
   }
   collect(source);
+  const writes = [];
   function trace(expr, path, node, seen=new Set()) {
     expr=ts.skipOuterExpressions(expr);
     if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
@@ -87,6 +88,7 @@ module.exports = function dependencies(ts, program, file, ranges, profile, lock)
     if (!ts.isIdentifier(expr)) return;
     const sym=checker.getSymbolAtLocation(expr);
     if (!sym || seen.has(sym)) return;
+    if (path) writes.push([sym,node]);
     const owner=owners.get(sym), [start,,caller]=part(node);
     if (owner && owner!==caller && path) {
       const key=caller+' '+owner+' !'+sym.name+path;
@@ -173,6 +175,8 @@ module.exports = function dependencies(ts, program, file, ranges, profile, lock)
     return '  '+JSON.stringify(caller)+' -> '+JSON.stringify(owner)+';';
   }), '}'];
   fs.writeFileSync(dir+'graph.dot',graph.join('\n')+'\n');
+  require('./reports.cjs')(ts,checker,source,ranges,profile,byPair,cycles,writes);
+  console.log('Generated docs/'+profile+'/ (variables, parameters, dependencies)');
   const contract = 'contracts/'+profile+'.txt';
   fs.writeFileSync(dir+'dependency-errors.txt','');
   if (lock) {

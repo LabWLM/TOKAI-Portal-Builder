@@ -1,0 +1,15 @@
+@echo off
+setlocal
+pushd "%~dp0" || exit /b 1
+where node.exe >nul 2>nul
+if errorlevel 1 (
+  echo Install Node.js 24 LTS and reopen this folder.
+  set "RESULT=1"
+) else (
+  node.exe tools/build.cjs docs default
+  if errorlevel 1 (set "RESULT=1") else (set "RESULT=0")
+)
+if not "%RESULT%"=="0" echo FAILED - do not import dist.
+popd
+if /i not "%~1"=="--no-pause" pause
+exit /b %RESULT%

@@ -1,10 +1,22 @@
-# TOKAI Portal Builder 1.0.0
+# TOKAI Portal Builder 1.1.0
 
 [日本語マニュアル](README-ja.md)
 
 An independent, unofficial BF6 Portal TypeScript project template. It combines ordered TypeScript fragments into one script.ts and emits a separate strings.json. It works offline with Node.js 24 LTS, the bundled TypeScript 5.9.3 and a separately installed EA Portal SDK (tested with 2.1.3.0). No Git, npm install, or AI subscription is required.
 
 Select **Use this template → Create a new repository** on GitHub to start a project in your own repository.
+
+## Generated documentation
+
+Run **Docs.bat** or `node tools/build.cjs docs` to refresh all profiles without running game tests or updating dist. Check and Build regenerate the selected profile. Verify refreshes every profile. Open the Markdown files on GitHub for clickable source lines and Mermaid diagrams.
+
+| Report | Contents |
+|---|---|
+| [Variable register](docs/default/variables.md) | Declaration, scope, type, initializer, read and write sites |
+| [Parameter reference](docs/default/parameters.md) | Functions and methods, ordered arguments, types, optional/default/rest parameters, return type and call sites |
+| [Dependency graph](docs/default/dependencies.md) | Consumer to definition, referenced symbols, writes and example cycles |
+
+Reports live in docs/PROFILE. They describe successfully type-checked source before contract validation and tests. A failed type check leaves the previous reports in place. Commit updated reports alongside source. Review initializers and default values before sharing. Static analysis cannot resolve every runtime callback, dynamic alias or mutation inside a method. Run `node tools/reports.test.cjs` for the documentation integration test.
 
 ## Start here
 

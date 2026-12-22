@@ -101,13 +101,13 @@ async function main() {
     console.log(line===part[1] ? 'Separator after '+part[2] : 'src/'+part[2]+':'+(line-part[0]+1));
     return;
   }
-  assert(['setup','order','check','build','lock','verify'].includes(mode),'Unknown command: '+mode);
+  assert(['setup','order','check','build','lock','verify','docs'].includes(mode),'Unknown command: '+mode);
   assert(Number(process.versions.node.split('.')[0])>=24,'Use Node.js 24 or newer');
   const order = plan(mode==='order');
   if (mode==='order') return;
   const config = sdkConfig();
   console.log('Node '+process.version+' / TypeScript '+ts.version+' / '+config);
-  const profiles = selected==='all' || mode==='verify' ? Object.keys(order) : [selected];
+  const profiles = selected==='all' || mode==='verify' || mode==='docs' ? Object.keys(order) : [selected];
   const results = [];
   for (const profile of profiles) {
     assert(Object.hasOwn(order,profile),'Unknown profile: '+profile);

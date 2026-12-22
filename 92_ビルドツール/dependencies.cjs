@@ -4,7 +4,7 @@ const fs = require('node:fs');
 
 // Resolve against the combined program. A local variable with the same name
 // as a global must never create a dependency.
-module.exports = function dependencies(ts, program, file, ranges, profile, lock) {
+module.exports = function dependencies(ts, program, file, ranges, profile, lock, strings) {
   const source = program.getSourceFile(file);
   const dir = '04_検査結果/'+folder(profile)+'/';
   const checker = program.getTypeChecker();
@@ -176,7 +176,7 @@ module.exports = function dependencies(ts, program, file, ranges, profile, lock)
     return '  '+JSON.stringify(caller)+' -> '+JSON.stringify(owner)+';';
   }), '}'];
   fs.writeFileSync(dir+'graph.dot',graph.join('\n')+'\n');
-  require('./reports.cjs')(ts,checker,source,ranges,profile,byPair,cycles,writes);
+  require('./reports.cjs')(ts,checker,source,ranges,profile,byPair,cycles,writes,console.log,strings);
   console.log('Generated 03_開発資料/'+folder(profile)+'/ (variables, parameters, dependencies)');
   const contract = '05_許可する依存関係/'+folder(profile)+'.txt';
   fs.writeFileSync(dir+'dependency-errors.txt','');

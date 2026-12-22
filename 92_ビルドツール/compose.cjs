@@ -51,8 +51,7 @@ function compose(parts, ts) {
     line = end + 1;
     return body;
   }).join('');
-  const strings = json('02_ソースコード/strings.json');
-  assert(strings && typeof strings === 'object' && !Array.isArray(strings), 'strings.json must be a JSON object');
+  const strings = require('./strings.cjs').parse(read('02_ソースコード/strings.json'));
   return {script, ranges, strings};
 }
 module.exports = {plan, compose, json};

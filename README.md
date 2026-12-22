@@ -13,6 +13,18 @@ BF6 Portal のゲームルールを機能ごとに編集し、Portal 用の `scr
 - 日時はローカルで生成した直後のものです。GitHub からの取得やコピーで変わる場合があります。
 - 出力処理のテストは `node 92_ビルドツール/publish.test.cjs` で実行できます。
 
+## 表示文字列の確認
+
+**03_開発資料を自動生成.bat** を実行すると、各版の「04_表示文字列の使用箇所.md」で、表示文とキーから元のファイル・行番号を辿れます。付属サンプルの文字列辞書は空なので、最初は一覧も空です。
+
+[標準版](03_開発資料/標準版/04_表示文字列の使用箇所.md) ・ [短期戦版](03_開発資料/短期戦版/04_表示文字列の使用箇所.md)
+
+01・02・03・04 の実行時に、対象の版ごとに結合後のコードと共通の 02_ソースコード/strings.json を照合します。
+
+- **生成を止めるエラー**　JSONの構文ミス、キーの重複、コードで参照したキーの定義漏れを修正してください。
+- **警告**　文中の {} と置換引数の数が違う場合、キーが動的に決まって特定できない場合、未使用候補がある場合も生成できます。
+- コードに直接書いた表示文は別に記載します。静的解析では追えない参照や別の版で使うキーもあるため、未使用候補は自動削除しません。
+
 ## 01・04・05 の使い分け
 
 - **01**　Portalサイトへインポートする `script.ts` を生成します。同じフォルダーに `strings.json` も出力します。普段は **01** を使ってください。
@@ -35,7 +47,7 @@ BF6 Portal のゲームルールを機能ごとに編集し、Portal 用の `scr
 |---|---|
 | ゲームの編集 | [02_ソースコード](02_ソースコード/) と [結合するtsファイル一覧.json](結合するtsファイル一覧.json) |
 | 型・依存関係の検査 | 02_ソースコードを検査.bat |
-| 変数台帳・引数仕様書・依存関係図の生成 | 03_開発資料を自動生成.bat → 03_開発資料 |
+| 変数台帳・引数仕様書・依存関係図・表示文字列一覧の生成 | 03_開発資料を自動生成.bat → 03_開発資料 |
 | 標準版・短期戦版などをまとめて生成し、オフラインでテスト | 04_全バージョンのscript.tsを生成・テスト.bat |
 | 追加した .ts ファイルを標準版に登録 | 05_追加したtsファイルを登録.bat |
 | 検査結果・許可一覧 | 04_検査結果 と 05_許可する依存関係 |
@@ -59,6 +71,7 @@ Run **03_開発資料を自動生成.bat** or `node 92_ビルドツール/build.
 | [Variable register](03_開発資料/標準版/01_変数台帳.md) | Declaration, scope, type, initializer, read and write sites |
 | [Parameter reference](03_開発資料/標準版/02_引数仕様書.md) | Functions and methods, ordered arguments, types, optional/標準版/rest parameters, return type and call sites |
 | [Dependency graph](03_開発資料/標準版/03_依存関係図.md) | Consumer to definition, referenced symbols, writes and example cycles |
+| [Display strings](03_開発資料/標準版/04_表示文字列の使用箇所.md) | Text, source locations and placeholder checks |
 
 Reports live in 03_開発資料/PROFILE. They describe successfully type-checked source before contract validation and tests. A failed type check leaves the previous reports in place. Commit updated reports alongside source. Review initializers and default values before sharing. Static analysis cannot resolve every runtime callback, dynamic alias or mutation inside a method. Run `node 92_ビルドツール/reports.test.cjs` for the documentation integration test.
 

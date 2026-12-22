@@ -122,7 +122,7 @@ async function main() {
       fs.writeFileSync(file,script);
       fs.writeFileSync(dir+'/lines.json',JSON.stringify(ranges,null,2)+'\n');
       const program = inspect(config,file,ranges);
-      dependencies(ts,program,file,ranges,profile,mode==='lock');
+      dependencies(ts,program,file,ranges,profile,mode==='lock',strings);
       if (mode==='build' || mode==='verify') await test(script,strings,profile);
       results.push({profile,script,strings,ranges});
       fs.writeFileSync(dir+'/latest.txt','PASS '+mode+'\n');

@@ -1,0 +1,5 @@
+dist/
+logs/
+sdk/
+node_modules/
+*.local

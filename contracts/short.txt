@@ -1,0 +1,3 @@
+Events.ts Score.ts recordKill startRound stopRound
+Score.ts Config.ts targetKills
+Short.ts Config.ts !targetKills

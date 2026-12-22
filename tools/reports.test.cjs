@@ -14,7 +14,7 @@ try {
   fs.mkdirSync(path.join(temp,'template'));
   process.chdir(path.join(temp,'template'));
   for (const name of fs.readdirSync(root)) {
-    if (name==='tools' || name==='vendor' || /\.(bat|md)$/.test(name) || ['LICENSE','.gitignore'].includes(name))
+    if (name==='tools' || name==='vendor' || /\.(bat|md)$/.test(name) || ['LICENSE','.gitignore','.gitattributes'].includes(name))
       fs.cpSync(path.join(root,name),name,{recursive:true});
   }
   run('new','Example');

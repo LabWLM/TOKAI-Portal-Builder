@@ -11,7 +11,7 @@ module.exports = function create(name) {
   if (!/^[a-zA-Z0-9_-]+$/.test(name)) throw Error('Use letters, digits, "-" or "_" for the new folder.');
   const dest = path.resolve('..',name);
   fs.mkdirSync(dest);
-  for (const file of ['tools','vendor','README-ja.md','README.md','.gitignore','THIRD-PARTY.md','LICENSE',
+  for (const file of ['tools','vendor','README-ja.md','README.md','.gitignore','.gitattributes','THIRD-PARTY.md','LICENSE',
     'Docs.bat','Build.bat','Verify.bat','Check.bat','Setup.bat','NewProject.bat','UpdateOrder.bat']) {
     fs.cpSync(file,path.join(dest,file),{recursive:true});
   }

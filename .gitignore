@@ -3,5 +3,5 @@ logs/
 sdk/
 node_modules/
 *.local
-01_Portal投入用/
-04_検査ログ/
+01_Portalアップロード用/
+04_検査結果/

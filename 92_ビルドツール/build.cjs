@@ -33,7 +33,7 @@ function inspect(config, file, ranges) {
   const origin = pos => {
     const {line, character} = source.getLineAndCharacterOfPosition(pos);
     const part = ranges.find(r=>line+1<=r[1]);
-    return part ? '02_編集用ソース/'+part[2]+':'+(line+2-part[0])+':'+(character+1)+' (script.ts:'+(line+1)+')' : 'script.ts:'+(line+1);
+    return part ? '02_ソースコード/'+part[2]+':'+(line+2-part[0])+':'+(character+1)+' (script.ts:'+(line+1)+')' : 'script.ts:'+(line+1);
   };
   const errors = [...opts.errors,...ts.getPreEmitDiagnostics(program)].map(d=>{
     const where = d.file===source ? origin(d.start) : d.file?.fileName || 'SDK';
@@ -71,8 +71,8 @@ function inspect(config, file, ranges) {
 }
 
 async function test(script, strings, profile) {
-  const tests = fs.existsSync('91_回帰テスト') ? fs.readdirSync('91_回帰テスト').filter(f=>f.endsWith('.cjs')).sort() : [];
-  if (!tests.length) {console.warn('No 91_回帰テスト/*.cjs'); return;}
+  const tests = fs.existsSync('91_自動テスト') ? fs.readdirSync('91_自動テスト').filter(f=>f.endsWith('.cjs')).sort() : [];
+  if (!tests.length) {console.warn('No 91_自動テスト/*.cjs'); return;}
   const js = ts.transpileModule(script,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;
   const code = new vm.Script(js,{filename:'script.js'});
   function load(mod, modlib={}) {
@@ -84,8 +84,8 @@ async function test(script, strings, profile) {
     return api;
   }
   for (const name of tests) {
-    await require(path.resolve('91_回帰テスト',name))({load, profile, script, strings});
-    console.log('PASS 91_回帰テスト/'+name);
+    await require(path.resolve('91_自動テスト',name))({load, profile, script, strings});
+    console.log('PASS 91_自動テスト/'+name);
   }
 }
 
@@ -96,10 +96,10 @@ async function main() {
     const profile = process.argv[4] || 'default';
     assert(/^[a-z][a-z0-9_-]*$/.test(profile),'Invalid profile');
     const line = Number(selected);
-    const ranges = require('./compose.cjs').json('04_検査ログ/'+folder(profile)+'/built-lines.json');
+    const ranges = require('./compose.cjs').json('04_検査結果/'+folder(profile)+'/built-lines.json');
     const part = ranges.find(([a,b])=>line>=a && line<=b);
     assert(Number.isInteger(line) && part,'Line outside the last build');
-    console.log(line===part[1] ? 'Separator after '+part[2] : '02_編集用ソース/'+part[2]+':'+(line-part[0]+1));
+    console.log(line===part[1] ? 'Separator after '+part[2] : '02_ソースコード/'+part[2]+':'+(line-part[0]+1));
     return;
   }
   assert(['setup','order','check','build','lock','verify','docs'].includes(mode),'Unknown command: '+mode);
@@ -112,7 +112,7 @@ async function main() {
   const results = [];
   for (const profile of profiles) {
     assert(Object.hasOwn(order,profile),'Unknown profile: '+profile);
-    const dir = '04_検査ログ/'+folder(profile);
+    const dir = '04_検査結果/'+folder(profile);
     console.log('Checking '+profile);
     fs.mkdirSync(dir,{recursive:true});
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'tpb-'));
@@ -134,11 +134,11 @@ async function main() {
     }
   }
   if (mode==='build' || mode==='verify') for (const {profile,script,strings,ranges} of results) {
-    const dir = '01_Portal投入用/'+folder(profile);
+    const dir = '01_Portalアップロード用/'+folder(profile);
     fs.mkdirSync(dir,{recursive:true});
     fs.writeFileSync(dir+'/script.ts',script);
     fs.writeFileSync(dir+'/strings.json',JSON.stringify(strings,null,2)+'\n');
-    fs.writeFileSync('04_検査ログ/'+folder(profile)+'/built-lines.json',JSON.stringify(ranges,null,2)+'\n');
+    fs.writeFileSync('04_検査結果/'+folder(profile)+'/built-lines.json',JSON.stringify(ranges,null,2)+'\n');
     console.log('Built '+dir+'/script.ts + strings.json');
   }
   console.log('PASS '+mode);

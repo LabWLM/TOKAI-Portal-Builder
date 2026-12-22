@@ -1,4 +1,13 @@
 {
-  "default": ["Config.ts", "Score.ts", "Events.ts"],
-  "short": ["Config.ts", "Short.ts", "Score.ts", "Events.ts"]
+  "default": [
+    "Config.ts",
+    "Score.ts",
+    "Events.ts"
+  ],
+  "short": [
+    "Config.ts",
+    "Short.ts",
+    "Score.ts",
+    "Events.ts"
+  ]
 }

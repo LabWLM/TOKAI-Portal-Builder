@@ -1,7 +1,8 @@
 'use strict';
+const cfg=require('./layout.cjs');
 const ts = require('../93_同梱ライブラリ/typescript');
 
-const file = '02_ソースコード/strings.json';
+const file = cfg.src+'/strings.json';
 function parse(raw) {
   let data;
   try { data = JSON.parse(raw); }

@@ -1,17 +1,19 @@
 'use strict';
+const cfg=require('./layout.cjs');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const read = file => new TextDecoder('utf-8', {fatal: true}).decode(fs.readFileSync(file));
 const json = file => JSON.parse(read(file));
 
 function plan(update = false) {
-  const order = json('結合するtsファイル一覧.json');
-  assert(order && !Array.isArray(order) && Array.isArray(order.default), '結合するtsファイル一覧.json needs a default list');
+  const order = json(cfg.order);
+  assert(order && !Array.isArray(order) && Array.isArray(order.default), cfg.order+' に default が必要です。');
   const files = [];
   function scan(dir) {
-    for (const e of fs.readdirSync('02_ソースコード/' + dir, {withFileTypes:true})) {
+    for (const e of fs.readdirSync(cfg.src+'/' + dir, {withFileTypes:true})) {
       const file = dir + e.name;
-      assert(!e.isSymbolicLink(), 'Link in 02_ソースコード: ' + file);
+      assert(!e.isSymbolicLink(), 'リンクは使えません '+cfg.src+'/' + file);
+      if (cfg.src+'/'+file===cfg.skip) continue;
       if (e.isDirectory()) scan(file + '/');
       else if (/\.ts$/i.test(file)) {
         assert(!/\.d\.ts$/i.test(file) && !/[\s#]/.test(file), 'Unsupported path: ' + file);
@@ -29,9 +31,9 @@ function plan(update = false) {
   const missing = files.filter(f => !known.has(f)).sort();
   if (missing.length && update) {
     order.default.push(...missing);
-    fs.writeFileSync('結合するtsファイル一覧.json', JSON.stringify(order, null, 2) + '\n');
-    console.log('Appended to default; review order:', missing.join(', '));
-  } else assert(!missing.length, 'Register in 結合するtsファイル一覧.json: ' + missing.join(', '));
+    fs.writeFileSync(cfg.order, JSON.stringify(order, null, 2) + '\n');
+    console.log('標準版の末尾に追加しました。結合の順番を確認してください。', missing.join(', '));
+  } else assert(!missing.length, '登録先 '+cfg.order+'  ' + missing.join(', '));
   return order;
 }
 
@@ -39,7 +41,7 @@ function compose(parts, ts) {
   const ranges = [];
   let line = 1;
   const script = parts.map(file => {
-    const text = read('02_ソースコード/' + file).replace(/\r\n?/g, '\n');
+    const text = read(cfg.src+'/' + file).replace(/\r\n?/g, '\n');
     const fragment = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const err = fragment.parseDiagnostics[0];
     if (err) throw Error(file + ':' + (fragment.getLineAndCharacterOfPosition(err.start).line+1) +
@@ -51,7 +53,7 @@ function compose(parts, ts) {
     line = end + 1;
     return body;
   }).join('');
-  const strings = require('./strings.cjs').parse(read('02_ソースコード/strings.json'));
+  const strings = require('./strings.cjs').parse(read(cfg.src+'/strings.json'));
   return {script, ranges, strings};
 }
 module.exports = {plan, compose, json};

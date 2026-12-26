@@ -1,109 +1,75 @@
-# TOKAI Portal Builder 1.1.0
+# TOKAI Portal Builder 1.2.0
 
-BF6 Portal のゲームルールを機能ごとに編集し、Portal 用の `script.ts` と `strings.json` にまとめる非公式テンプレートです。Windows でオフライン利用できます。
+BF6 Portalのゲームルールを機能ごとに分けて開発し、Portalに取り込む `script.ts` と `strings.json` をペアで生成する、Windows向けの非公式ツールです。
 
-**[日本語の使い方](00_使い方.md)** · [English guide](#english-guide)
+**[最新版のダウンロード](https://github.com/LabWLM/TOKAI-Portal-Builder/releases/latest)** · [操作ガイド](00_使い方.md) · [English guide](#english-guide)
 
-## Portal に取り込む2ファイル
+## 初めて使う方へ
 
-**同じ出力フォルダーの `script.ts` と `strings.json` をセットで使ってください。** 01・04 は内容が変わらなくても毎回両方を生成し、更新日時をミリ秒単位で揃えます。04 では複数の版が同じ日時になるため、フォルダー名も確認してください。
+リリースのZIPを展開してから操作してください。**BuilderはPCに1つあれば、複数のゲームで共用できます。** 編集するファイルと生成物はゲームごとに分かれます。Git、npm install、Codexは不要です。
 
-- 検査やテストが失敗した場合は、前回の出力を維持します。04 は全ての版が合格してから更新します。
-- `01_Portalアップロード用` の各版のフォルダーには2ファイルだけを置いてください。別のファイルがある場合は保護のため更新を中止します。
-- 日時はローカルで生成した直後のものです。GitHub からの取得やコピーで変わる場合があります。
-- 出力処理のテストは `node 92_ビルドツール/publish.test.cjs` で実行できます。
+1. Node.js 24 LTS と EA Portal SDK を用意して **00_開発環境を確認.bat** を開きます。保存先候補はBuilderの隣の「Portalゲーム」です。Enterで決定するか、既存のゲームが入っている親フォルダーを指定します。既存ファイルは移動しません。
+2. **06_新規プロジェクトを作成.bat** でゲーム名を入力します。日本語や空白が使えます。既存ゲームを使う場合はこの手順を飛ばします。
+3. **01_Portal用script.tsファイルを生成.bat** を開き、対象の番号を選びます。付属サンプルは 0、一覧にないゲームはそのフォルダーのフルパスを入力します。成功したら、選択したゲームの `01_Portalアップロード用/標準版` にある **script.ts と strings.json の両方** をPortalに取り込みます。
 
-## 表示文字列の確認
-
-**03_開発資料を自動生成.bat** を実行すると、各版の「04_表示文字列の使用箇所.md」で、表示文とキーから元のファイル・行番号を辿れます。付属サンプルの文字列辞書は空なので、最初は一覧も空です。
-
-[標準版](03_開発資料/標準版/04_表示文字列の使用箇所.md) ・ [短期戦版](03_開発資料/短期戦版/04_表示文字列の使用箇所.md)
-
-01・02・03・04 の実行時に、対象の版ごとに結合後のコードと共通の 02_ソースコード/strings.json を照合します。
-
-- **生成を止めるエラー**　JSONの構文ミス、キーの重複、コードで参照したキーの定義漏れを修正してください。
-- **警告**　文中の {} と置換引数の数が違う場合、キーが動的に決まって特定できない場合、未使用候補がある場合も生成できます。
-- コードに直接書いた表示文は別に記載します。静的解析では追えない参照や別の版で使うキーもあるため、未使用候補は自動削除しません。
-
-## 01・04・05 の使い分け
-
-- **01**　Portalサイトへインポートする `script.ts` を生成します。同じフォルダーに `strings.json` も出力します。普段は **01** を使ってください。
-- **04**　設定の違う版をまとめて生成し、PC上で模擬テストを行います。サンプルで **01** を使うと標準版（10キルで勝利）だけが、**04** を使うと標準版と短期戦版（3キルで勝利）が別々のフォルダーに出力されます。
-- **05**　新しく作った `.ts` ファイルを標準版の一覧の末尾に追加します。既存ファイルの中身を編集しただけなら、登録は不要です。
+**起動するbatはすべて共通Builder側にあります。** ゲームごとにツールをコピーする必要はありません。テストや専用ビルダーはPC上でコードを実行するので、信頼できるプロジェクトだけを選んでください。Portalへの自動送信は行いません。
 
 > [!IMPORTANT]
-> **各版の `.ts` ファイルは、[結合するtsファイル一覧.json](結合するtsファイル一覧.json) の一覧の上から順に結合されます。**
->
-> **05 を実行したら、01 や 04 を実行する前に順番を確認してください。** 05 はファイル同士の依存関係を見て並べ替えません。例えば短期戦版では、`Config.ts` で勝利条件を10キルに設定し、その後に `Short.ts` で3キルに変更します。順序を逆にすると、変数の初期化前に値を書き込むことになります。
+> **結合するtsファイル一覧.json の上から順に結合します。** 05は新しいファイルを標準版の末尾に追加します。自動で並べ替えません。登録後は順番を確認してください。
 
-## 最初の操作
+**次回からは** ゲーム側の `02_ソースコード/Main.ts` などを編集し、共通Builderの **01** で同じゲームを選びます。生成に失敗すると前回のファイルが残るため、成功を確認してから取り込んでください。
 
-1. GitHub の **Use this template → Create a new repository** で自分のリポジトリを作成するか、ZIP を展開します。
-2. Node.js 24 LTS と EA Portal SDK 2.1.3.0 を用意し、環境変数 `PORTAL_SDK` に SDK の tsconfig.json があるフォルダーを指定します。
-3. `00_開発環境を確認.bat` → `01_Portal用script.tsファイルを生成.bat` の順で実行します。最後に `PASS build` が出たら `01_Portalアップロード用/標準版` の2ファイルを使用できます。
-4. 空のプロジェクトから始めたい場合は `06_新規プロジェクトを作成.bat` を実行し、隣にできる PortalGame フォルダーで作業します。
+## 旧版から移行する方へ
 
-| 目的 | 場所・操作 |
-|---|---|
-| ゲームの編集 | [02_ソースコード](02_ソースコード/) と [結合するtsファイル一覧.json](結合するtsファイル一覧.json) |
-| 型・依存関係の検査 | 02_ソースコードを検査.bat |
-| 変数台帳・引数仕様書・依存関係図・表示文字列一覧の生成 | 03_開発資料を自動生成.bat → 03_開発資料 |
-| 標準版・短期戦版などをまとめて生成し、オフラインでテスト | 04_全バージョンのscript.tsを生成・テスト.bat |
-| 追加した .ts ファイルを標準版に登録 | 05_追加したtsファイルを登録.bat |
-| 検査結果・許可一覧 | 04_検査結果 と 05_許可する依存関係 |
+1. 新しいBuilderを旧版とは別のフォルダーに展開します。旧版に書いたゲームを上書きしないでください。
+2. **00** で既存ゲームを入れた親フォルダーを指定します。たとえば `D:\Portalゲーム\防衛戦` を開くなら `D:\Portalゲーム` を指定します。
+3. **02** でゲームを選び、検査が通ったら **01** で生成します。旧版の結合一覧や出力先はそのまま使えます。専用ツールが必要なゲームについては下の「既存ゲーム」を参照してください。
 
-コマンドの構成名は `default`（標準版）と `short`（短期戦版）です。追加した構成は指定した英数字の名前で出力されます。短期戦版はサンプルに含まれます。旧版から移行する場合は新しいフォルダーに展開し、ソース、結合順序、依存許可一覧、テストを対応する場所に移してください。
+## 操作一覧
 
-マップやサーバー設定は各ゲームで別途用意してください。Builder は Portal へ自動送信しません。
+| 番号 | 用途 |
+| --- | --- |
+| 00 | ゲーム保存先の設定と、付属サンプルでのSDK・型・依存関係の検査 |
+| 01 | Portalサイトへインポートする標準版のscript.tsとstrings.jsonを生成 |
+| 02 | 標準版を検査。アップロード用ファイルは更新しません |
+| 03 | 変数台帳、引数仕様書、依存関係図、表示文字列の使用箇所を全構成で更新 |
+| 04 | 選んだゲームに登録した版をすべて生成・模擬試験。サンプルなら10キル版と3キル版、新規作成直後なら標準版のみ |
+| 05 | 追加した.tsを標準版に登録。削除・改名・ほかの版への追加は一覧を編集 |
+| 06 | 新しいゲームのフォルダーと最小構成を作成。同名がある場合は停止 |
+
+## 新規ゲームの構成
+
+```text
+ゲーム名/
+  01_Portalアップロード用/標準版/   生成に成功するとペアで更新
+  02_ソースコード/
+    Main.ts                         ここから編集
+    strings.json                    全構成で共用
+    開発設定/
+      結合するtsファイル一覧.json
+      05_許可する依存関係/
+      91_自動テスト/
+  03_開発資料/                      自動生成
+  04_検査結果/                      自動生成
+```
+
+## 既存ゲーム
+
+| 種類 | 結合一覧 | 元の出力先を維持 |
+| --- | --- | --- |
+| 旧日本語版と付属サンプル | 直下の 結合するtsファイル一覧.json | 01_Portalアップロード用/標準版 |
+| 旧英語版 | 直下の order.json | dist/default |
+| 軽量化版 | src/_build/order.json | dist/default |
+| Conquest Dev38 | 専用の配列形式 | 01_Portalアップロード用/標準BOT_通常用 など |
+
+日本語版の資料とログは 03_開発資料 と 04_検査結果、英語版は docs と logs に出力します。出力先の各版の中には2ファイルだけを置いてください。設定候補が複数あるときは上書きせず停止します。既存の専用ツールを削除する必要はありません。
+
+Conquest Dev38はBOT切替と独自回帰試験があるため、選択したゲーム内の専用ツールとライブラリをそのまま呼び出します。01・02は標準BOT、03・04は両方が対象です。04は専用の `verify all` により固定ハッシュも確認するため、編集後の生成には専用の build を使用してください。05、lock、line は専用形式に対して無効です。
+
+[詳しい操作と依存関係の更新](00_使い方.md) ・ [検証結果](検証結果.md) ・ [MIT ライセンス](LICENSE) © LabWLM ・ [同梱物](THIRD-PARTY.md)
 
 ## English guide
 
-An independent, unofficial BF6 Portal TypeScript project template. It combines ordered TypeScript fragments into one script.ts and emits a separate strings.json. It works offline with Node.js 24 LTS, the bundled TypeScript 5.9.3 and a separately installed EA Portal SDK (tested with 2.1.3.0). No Git, npm install, or AI subscription is required.
+Extract the release ZIP on Windows. Install Node.js 24 LTS and point `PORTAL_SDK` to the EA Portal SDK folder containing `tsconfig.json`. Run **00** to choose the parent folder for your games. Run **06** once per new game. Edit the game's `02_ソースコード/Main.ts`, then run **01** in the shared Builder and select the game. Import both files from the same output folder only after a successful build.
 
-Select **Use this template → Create a new repository** on GitHub to start a project in your own repository.
-
-## Generated documentation
-
-Run **03_開発資料を自動生成.bat** or `node 92_ビルドツール/build.cjs docs` to refresh all profiles without running game tests or updating 01_Portalアップロード用. Check and Build regenerate the selected profile. Verify refreshes every profile. Open the Markdown files on GitHub for clickable source lines and Mermaid diagrams.
-
-| Report | Contents |
-|---|---|
-| [Variable register](03_開発資料/標準版/01_変数台帳.md) | Declaration, scope, type, initializer, read and write sites |
-| [Parameter reference](03_開発資料/標準版/02_引数仕様書.md) | Functions and methods, ordered arguments, types, optional/標準版/rest parameters, return type and call sites |
-| [Dependency graph](03_開発資料/標準版/03_依存関係図.md) | Consumer to definition, referenced symbols, writes and example cycles |
-| [Display strings](03_開発資料/標準版/04_表示文字列の使用箇所.md) | Text, source locations and placeholder checks |
-
-Reports live in 03_開発資料/PROFILE. They describe successfully type-checked source before contract validation and tests. A failed type check leaves the previous reports in place. Commit updated reports alongside source. Review initializers and default values before sharing. Static analysis cannot resolve every runtime callback, dynamic alias or mutation inside a method. Run `node 92_ビルドツール/reports.test.cjs` for the documentation integration test.
-
-## Start here
-
-1. Extract to a writable folder. Set PORTAL_SDK to the folder containing tsconfig.json and code/types/mod/index.d.ts. Without this variable the builder checks ./sdk and then PortalSDK folders on the user's Desktop.
-2. Run 00_開発環境を確認.bat, then 04_全バージョンのscript.tsを生成・テスト.bat. The included two-team example awards one point per enemy kill. The default profile ends at ten kills. The short profile adds Short.ts and ends at three.
-3. For your own game run 06_新規プロジェクトを作成.bat. Open the new sibling PortalGame folder, run 00_開発環境を確認.bat, edit 02_ソースコード/Main.ts and 91_自動テスト/start.cjs, then run 01_Portal用script.tsファイルを生成.bat. New projects contain the tools, compiler and one event with a smoke test. The SDK stays separate.
-4. Only after a successful build, import 01_Portalアップロード用/標準版/script.ts and 01_Portalアップロード用/標準版/strings.json in the matching Portal fields. Back up any previous content first. Configure maps, spawning and match settings separately. The builder does not connect to Portal.
-
-## CLI
-
-Run from the project root. Windows batch launchers also accept --no-pause.
-
-```
-node 92_ビルドツール/build.cjs new MyGame
-node 92_ビルドツール/build.cjs setup
-node 92_ビルドツール/build.cjs order
-node 92_ビルドツール/build.cjs check default
-node 92_ビルドツール/build.cjs lock default
-node 92_ビルドツール/build.cjs build default
-node 92_ビルドツール/build.cjs verify
-node 92_ビルドツール/build.cjs line 12 default
-```
-
-- order (05_追加したtsファイルを登録.bat) appends unregistered TypeScript files to default in sorted order. Review initialization order manually. Register renames, deletions and optional profiles directly in 結合するtsファイル一覧.json. Each profile lists paths under 02_ソースコード. Use UTF-8, forward slashes and no whitespace or # in source paths. Keep each file syntactically complete. All fragments share a scope. Only modlib imports and exported SDK event functions are supported. All profiles share 02_ソースコード/strings.json.
-- check validates strict types, event compatibility and dependencies without updating 01_Portalアップロード用. New projects start with an empty dependency contract. For example, adding a call from Main.ts to a helper in Rules.ts produces a NEW entry. Inspect 04_検査結果/標準版/dependencies.txt and dependency-errors.txt before using lock to replace 05_許可する依存関係/標準版.txt. Exclamation marks indicate writes. UNUSED denotes stale permissions. Repeat for each profile. A missing contract blocks a build.
-- build also runs 91_自動テスト/*.cjs, then writes 01_Portalアップロード用/PROFILE. verify runs all profiles. A failed command can leave old output on disk. Test modules export an optionally async function taking {load, profile, script, strings}. Use load(mockMod, mockModlib) to obtain event handlers. No tests produces a warning. Run only trusted code.
-- line maps a generated line to its original file using 04_検査結果/PROFILE/built-lines.json. Each file ends with a separator line. Other reports include public-api.txt, graph.dot for Graphviz, and cycles.txt. Cycles are warnings. Static analysis cannot resolve every dynamic mutation. Offline tests do not establish live server behavior or Portal acceptance.
-
-[Third-party notices](THIRD-PARTY.md)
-
-## License
-
-[MIT License](LICENSE) © 2026 LabWLM. [TypeScript](THIRD-PARTY.md) · Apache-2.0.
+For an existing project, keep the original folder intact, select it with **02** to check it, then use **01**. Enter 0 for the sample. **03** generates documentation, **04** builds and tests all profiles, and **05** appends new TypeScript files to the default profile. Review the list after registration. Files are concatenated in list order. Only run trusted projects. Offline tests do not establish live server behavior.

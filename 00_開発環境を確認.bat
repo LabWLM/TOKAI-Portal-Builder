@@ -8,7 +8,11 @@ if errorlevel 1 (
   echo Install Node.js 24 LTS and reopen this folder.
   set "RESULT=1"
 ) else (
-  node.exe 92_ビルドツール/build.cjs setup default
+  if "%~1"=="" (
+    node.exe 92_ビルドツール/build.cjs setup default --choose
+  ) else (
+    node.exe 92_ビルドツール/build.cjs setup default %*
+  )
   if errorlevel 1 (set "RESULT=1") else (set "RESULT=0")
 )
 if not "%RESULT%"=="0" echo FAILED - do not import previous files.

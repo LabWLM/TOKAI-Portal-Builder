@@ -1,4 +1,5 @@
 'use strict';
+const cfg=require('./layout.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -6,7 +7,7 @@ const assert = require('node:assert/strict');
 // Stage every profile on the same volume. Swap whole folders so the two
 // generations can never appear together. Keep backups until all swaps succeed.
 module.exports = function publish(results) {
-  const root = '01_Portalアップロード用';
+  const root = cfg.dist;
   const stage = '.portal-publish';
   const names = ['script.ts','strings.json'];
   const swaps = [], undo = [];
@@ -39,7 +40,7 @@ module.exports = function publish(results) {
       const [a,b] = names.map(n=>fs.statSync(path.join(next,n),{bigint:true}).mtimeNs);
       assert.equal(a,b,'Output timestamps differ');
       if (ranges) {
-        const index = plan(path.join('04_検査結果',folder,'built-lines.json'));
+        const index = plan(path.join(cfg.logs,folder,'built-lines.json'));
         fs.writeFileSync(index,JSON.stringify(ranges,null,2)+'\n');
       }
     }

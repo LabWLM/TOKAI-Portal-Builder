@@ -8,23 +8,18 @@ const {execFileSync} = require('node:child_process');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(),'tpb-reports-'));
 const root = path.resolve(__dirname,'..');
 const read = file => fs.readFileSync(file,'utf8');
-const run = (...args) => execFileSync(process.execPath,['92_ビルドツール/build.cjs',...args],{encoding:'utf8'});
+const runner=path.join(root,'92_ビルドツール/build.cjs');
+const run = (...args) => execFileSync(process.execPath,[runner,...args,'default',process.cwd()],{encoding:'utf8'});
 const initial = process.cwd();
 try {
-  fs.mkdirSync(path.join(temp,'template'));
-  process.chdir(path.join(temp,'template'));
-  for (const name of fs.readdirSync(root)) {
-    if (name==='92_ビルドツール' || name==='93_同梱ライブラリ' || /\.(bat|md)$/.test(name) || ['LICENSE','.gitignore','.gitattributes'].includes(name))
-      fs.cpSync(path.join(root,name),name,{recursive:true});
-  }
-  run('new','Example');
-  process.chdir('../Example');
-  assert(fs.existsSync('03_開発資料を自動生成.bat'));
+  execFileSync(process.execPath,[runner,'new','Example'],{env:{...process.env,TPB_PROJECTS:temp}});
+  process.chdir(path.join(temp,'Example'));
+  assert(!fs.existsSync('93_同梱ライブラリ'));
   run('docs');
   const doc = key => read('03_開発資料/標準版/'+key+'.md');
   assert(!fs.existsSync('01_Portalアップロード用'));
   assert(doc('03_依存関係図').includes('F0["Main.ts"]'));
-  fs.writeFileSync('結合するtsファイル一覧.json',JSON.stringify({default:['Data.ts','Main.ts','Other.ts']}));
+  fs.writeFileSync('02_ソースコード/開発設定/結合するtsファイル一覧.json',JSON.stringify({default:['Data.ts','Main.ts','Other.ts']}));
   fs.writeFileSync('02_ソースコード/Data.ts',[
     'const state = {n:0};',
     'class Counter { value = 0; add(n=1) { this.value += n; return this.value; } }',

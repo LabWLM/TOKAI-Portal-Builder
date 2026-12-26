@@ -1,19 +1,16 @@
 'use strict';
-const folder = require('./profile-folder.cjs');
+let cfg,folder;
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const ts = require('../93_同梱ライブラリ/typescript');
-const {plan, compose} = require('./compose.cjs');
-const dependencies = require('./dependencies.cjs');
-process.chdir(path.join(__dirname,'..'));
 
 function sdkConfig() {
   const desktop = path.join(os.homedir(),'Desktop');
   const candidates = process.env.PORTAL_SDK ? [process.env.PORTAL_SDK] :
-    ['sdk', ...(fs.existsSync(desktop) ? fs.readdirSync(desktop)
+    ['sdk',path.join(__dirname,'..','sdk'), ...(fs.existsSync(desktop) ? fs.readdirSync(desktop)
       .filter(f=>/^PortalSDK[ _-]/i.test(f)).sort((a,b)=>b.localeCompare(a,undefined,{numeric:true}))
       .map(f=>path.join(desktop,f)) : [])];
   const dir = candidates.find(d => fs.existsSync(path.join(d,'tsconfig.json')) &&
@@ -33,7 +30,7 @@ function inspect(config, file, ranges) {
   const origin = pos => {
     const {line, character} = source.getLineAndCharacterOfPosition(pos);
     const part = ranges.find(r=>line+1<=r[1]);
-    return part ? '02_ソースコード/'+part[2]+':'+(line+2-part[0])+':'+(character+1)+' (script.ts:'+(line+1)+')' : 'script.ts:'+(line+1);
+    return part ? cfg.src+'/'+part[2]+':'+(line+2-part[0])+':'+(character+1)+' (script.ts:'+(line+1)+')' : 'script.ts:'+(line+1);
   };
   const errors = [...opts.errors,...ts.getPreEmitDiagnostics(program)].map(d=>{
     const where = d.file===source ? origin(d.start) : d.file?.fileName || 'SDK';
@@ -71,8 +68,8 @@ function inspect(config, file, ranges) {
 }
 
 async function test(script, strings, profile) {
-  const tests = fs.existsSync('91_自動テスト') ? fs.readdirSync('91_自動テスト').filter(f=>f.endsWith('.cjs')).sort() : [];
-  if (!tests.length) {console.warn('No 91_自動テスト/*.cjs'); return;}
+  const tests = fs.existsSync(cfg.tests) ? fs.readdirSync(cfg.tests).filter(f=>f.endsWith('.cjs')).sort() : [];
+  if (!tests.length) {console.warn('テストがありません '+cfg.tests+'/*.cjs'); return;}
   const js = ts.transpileModule(script,{compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS}}).outputText;
   const code = new vm.Script(js,{filename:'script.js'});
   function load(mod, modlib={}) {
@@ -83,27 +80,61 @@ async function test(script, strings, profile) {
     }},{timeout:5000});
     return api;
   }
-  for (const name of tests) {
-    await require(path.resolve('91_自動テスト',name))({load, profile, script, strings});
-    console.log('PASS 91_自動テスト/'+name);
-  }
+  // Share the compiler only while running the selected project's tests.
+  const compiler=require.resolve('../93_同梱ライブラリ/typescript');
+  const hooks=require('node:module').registerHooks({resolve(id,ctx,next){
+    if(id==='typescript' || /^(?:\.\.\/)+(?:vendor|93_同梱ライブラリ)\/typescript(?:\/lib\/typescript(?:\.js)?)?$/.test(id))
+      return next(compiler,ctx);
+    return next(id,ctx);
+  }});
+  try {
+    for (const name of tests) {
+      await require(path.resolve(cfg.tests,name))({load,profile,script,strings});
+      console.log('PASS '+cfg.tests+'/'+name);
+    }
+  } finally {hooks.deregister();}
 }
 
 async function main() {
-  const [mode='build', selected='default'] = process.argv.slice(2);
-  if (mode==='new') return require('./new.cjs')(process.argv[3]);
+  const args = process.argv.slice(2).filter(a=>a!=='--no-pause');
+  const [mode='build',selected='default']=args;
+  const projects=require('./projects.cjs');
+  assert(Number(process.versions.node.split('.')[0])>=24,'Node.js 24 以降が必要です。');
+  if (mode==='new') {
+    let name=args[1];
+    if (name===undefined) {
+      name='PortalGame';
+      for(let i=2;fs.existsSync(projects.find(name));i++) name='PortalGame-'+i;
+    }
+    return require('./new.cjs')(name==='--choose'?undefined:name);
+  }
+  const target=args[mode==='line'?3:2] ?? '.';
+  if (mode==='setup' && target==='--choose') await projects.setup();
+  const project=target==='--choose'
+    ? (mode==='setup'?projects.base:await projects.choose()) : projects.find(target);
+  if (!project) return console.log('中止しました。');
+  const layout=projects.layout(project);
+  assert(layout,'対象のソースと結合一覧が見つかりません。 '+project);
+  console.log('対象 '+project);
+  process.chdir(project);
+  cfg=require('./layout.cjs');
+  folder=require('./profile-folder.cjs');
+  const {plan,compose}=require('./compose.cjs');
+  const dependencies=require('./dependencies.cjs');
+  if (Array.isArray(require('./compose.cjs').json(cfg.order))) {
+    return require('./conquest.cjs')(mode,selected,project);
+  }
   if (mode==='line') {
-    const profile = process.argv[4] || 'default';
+    const profile = args[2] || 'default';
     assert(/^[a-z][a-z0-9_-]*$/.test(profile),'Invalid profile');
     const line = Number(selected);
-    const ranges = require('./compose.cjs').json('04_検査結果/'+folder(profile)+'/built-lines.json');
+    const ranges = require('./compose.cjs').json(cfg.logs+'/'+folder(profile)+'/built-lines.json');
     const part = ranges.find(([a,b])=>line>=a && line<=b);
     assert(Number.isInteger(line) && part,'Line outside the last build');
-    console.log(line===part[1] ? 'Separator after '+part[2] : '02_ソースコード/'+part[2]+':'+(line-part[0]+1));
+    console.log(line===part[1] ? 'Separator after '+part[2] : cfg.src+'/'+part[2]+':'+(line-part[0]+1));
     return;
   }
   assert(['setup','order','check','build','lock','verify','docs'].includes(mode),'Unknown command: '+mode);
-  assert(Number(process.versions.node.split('.')[0])>=24,'Use Node.js 24 or newer');
   const order = plan(mode==='order');
   if (mode==='order') return;
   const config = sdkConfig();
@@ -112,7 +143,7 @@ async function main() {
   const results = [];
   for (const profile of profiles) {
     assert(Object.hasOwn(order,profile),'Unknown profile: '+profile);
-    const dir = '04_検査結果/'+folder(profile);
+    const dir = cfg.logs+'/'+folder(profile);
     console.log('Checking '+profile);
     fs.mkdirSync(dir,{recursive:true});
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'tpb-'));
@@ -141,11 +172,11 @@ async function main() {
       })));
     } catch (error) {
       for (const {profile} of results) {
-        fs.writeFileSync('04_検査結果/'+folder(profile)+'/latest.txt','FAIL output: '+error.message+'\n');
+        fs.writeFileSync(cfg.logs+'/'+folder(profile)+'/latest.txt','FAIL output: '+error.message+'\n');
       }
       throw error;
     }
-    for (const {profile} of results) console.log('Built 01_Portalアップロード用/'+folder(profile)+'/script.ts + strings.json');
+    for (const {profile} of results) console.log('生成 '+cfg.dist+'/'+folder(profile)+'/script.ts + strings.json');
   }
   console.log('PASS '+mode);
 }

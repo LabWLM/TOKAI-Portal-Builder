@@ -28,6 +28,41 @@ try {
   assert(!exists(name+'/93_同梱ライブラリ')&&!exists(name+'/92_ビルドツール'));
   assert.match(call(['check','default','--choose'],false,'1\n'),/ゲーム A/);
   assert.match(call(['check','default','--choose'],false,'\n'),/中止/);
+  // 設定ファイルの保護は、利用者の projects-root.local に触れない隔離コピーで検証する。
+  const isolated=path.join(root,'設定試験');
+  fs.mkdirSync(path.join(isolated,'tools'),{recursive:true});
+  fs.copyFileSync(path.join(__dirname,'projects.cjs'),path.join(isolated,'tools/projects.cjs'));
+  function setting(input,fail=false) {
+    const r=spawnSync(process.execPath,['-e',"require('./tools/projects.cjs').setup()"],{
+      cwd:isolated,env:{...env,TPB_PROJECTS:''},input,encoding:'utf8',timeout:10000});
+    assert.equal(r.status,fail?1:0,r.stdout+r.stderr);
+    return r.stdout+r.stderr;
+  }
+  const cfg='設定試験/projects-root.local', gone=path.join(root,'旧保存先');
+  write(cfg,gone);
+  setting('\n',true);
+  assert(!exists('旧保存先'));
+  assert.equal(read(cfg),gone);
+  const result=setting('relative\n'+path.join(root,cfg)+'\n"'+root+'"\n');
+  assert.match(result,/フルパス/);
+  assert.match(result,/この場所は使えません/);
+  assert.equal(read(cfg).trim(),root);
+  env.TPB_PROJECTS=gone;
+  assert.match(call(['new','禁止'],true),/TPB_PROJECTS/);
+  assert(!exists('旧保存先'));
+  env.TPB_PROJECTS=root;
+  const limit='名'.repeat(60);
+  const retry=call(['new','--choose'],false,'Bad?\nCON\n'+name+'\n'+limit+'長\n'+limit+'\n');
+  assert.match(retry,/同じ名前/);
+  assert.match(retry,/60文字/);
+  assert(exists(limit+'/02_ソースコード/Main.ts'));
+  call(['new',limit+'長'],true);
+  assert.match(call(['new','--choose'],false,'NUL\n\n'),/中止/);
+  fs.renameSync(path.join(root,limit),path.join(root,limit+'旧'));
+  assert.match(run('check','default',limit+'旧'),/PASS check/);
+  assert.match(call(['check','default','--choose'],false,'999\nxyz\n'+gone+'\n1\n'),/PASS check/);
+  assert.match(call(['check','default','--choose'],true,'999\n'),/入力がありません/);
+  console.log('PASS retries, cancellation, EOF, missing paths, 60-character boundary and existing long names');
   write(settings+'91_自動テスト/shared.cjs',"module.exports = ()=>require('node:assert/strict').equal(require('typescript'),require('../vendor/typescript'));");
   write(src+'Aux.ts','function extra() { return 123; }\n');
   call(['check','default',name],true);

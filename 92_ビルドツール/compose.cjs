@@ -30,6 +30,7 @@ function plan(update = false) {
   const known = new Set(Object.values(order).flat());
   const missing = files.filter(f => !known.has(f)).sort();
   if (missing.length && update) {
+    // 新規ファイルだけを末尾に追加し、初期化に影響する既存の結合順を保持する。
     order.default.push(...missing);
     fs.writeFileSync(cfg.order, JSON.stringify(order, null, 2) + '\n');
     console.log('標準版の末尾に追加しました。結合の順番を確認してください。', missing.join(', '));

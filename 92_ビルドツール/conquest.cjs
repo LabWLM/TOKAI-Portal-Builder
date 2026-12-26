@@ -16,7 +16,7 @@ module.exports=function runConquest(mode,selected,project) {
   const command=mode==='setup'?'check':mode;
   const profiles=mode==='verify'||mode==='docs'||profile==='all'?['standard','custom']:[profile];
   console.log('Conquest専用ツールを使用 '+command+' '+profiles.join(', '));
-  // Use its existing all-profile transaction for release verification.
+  // 両BOT版が合格した後にまとめて出力するため、verify は必ず all で1回だけ呼ぶ。
   for(const id of command==='verify'?['all']:profiles)
     execFileSync(process.execPath,[path.join(tools,'build.cjs'),command,id],{cwd:project,stdio:'inherit',windowsHide:true});
 };

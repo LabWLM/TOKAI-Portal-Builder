@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
-// Stage every profile on the same volume. Swap whole folders so the two
-// generations can never appear together. Keep backups until all swaps succeed.
+// 全構成を同じドライブで準備し、ファイルの世代が混ざらないようフォルダー単位で交換する。
+// すべての交換が終わるまでは、失敗時の復元用に旧フォルダーを残す。
 module.exports = function publish(results) {
   const root = cfg.dist;
   const stage = '.portal-publish';

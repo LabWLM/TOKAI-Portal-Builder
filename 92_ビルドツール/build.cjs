@@ -108,6 +108,7 @@ async function main() {
     }
     return require('./new.cjs')(name==='--choose'?undefined:name);
   }
+  // バッチの対話選択と、対象省略時にサンプルを処理する従来のCLIを区別する。
   const target=args[mode==='line'?3:2] ?? '.';
   if (mode==='setup' && target==='--choose') await projects.setup();
   const project=target==='--choose'
@@ -121,6 +122,7 @@ async function main() {
   folder=require('./profile-folder.cjs');
   const {plan,compose}=require('./compose.cjs');
   const dependencies=require('./dependencies.cjs');
+  // 配列形式ではConquest専用の結合順、BOT切替、回帰試験を維持する。
   if (Array.isArray(require('./compose.cjs').json(cfg.order))) {
     return require('./conquest.cjs')(mode,selected,project);
   }

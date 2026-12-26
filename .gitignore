@@ -5,3 +5,5 @@ node_modules/
 *.local
 01_Portalアップロード用/
 04_検査結果/
+.builder-updates/
+.builder-update.lock/

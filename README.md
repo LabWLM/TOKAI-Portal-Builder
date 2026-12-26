@@ -1,8 +1,8 @@
-# TOKAI Portal Builder 1.2.1
+# TOKAI Portal Builder 1.3.0
 
 BF6 Portalのゲームルールを機能ごとに分けて開発し、Portalに取り込む `script.ts` と `strings.json` をペアで生成する、Windows向けの非公式ツールです。
 
-**[最新版のダウンロード](https://github.com/LabWLM/TOKAI-Portal-Builder/releases/latest)** · [操作ガイド](00_使い方.md) · [English guide](#english-guide)
+**[最新版のダウンロード](https://github.com/LabWLM/TOKAI-Portal-Builder/releases/latest)** · [ワンクリック更新](#ワンクリック更新) · [操作ガイド](00_使い方.md) · [English guide](#english-guide)
 
 ## 初めて使う方へ
 
@@ -42,7 +42,39 @@ BF6 Portalのゲームルールを機能ごとに分けて開発し、Portalに�
 | 03 | 変数台帳、引数仕様書、依存関係図、表示文字列の使用箇所を全構成で更新 |
 | 04 | 選んだゲームに登録した版をすべて生成・模擬試験。サンプルなら10キル版と3キル版、新規作成直後なら標準版のみ |
 | 05 | 追加した.tsを標準版に登録。削除・改名・ほかの版への追加は一覧を編集 |
-| 06 | 新しいゲームのフォルダーと最小構成を作成。同名がある場合は停止 |
+| 06 | 新しいゲームのフォルダーと最小構成を作成。同名の場合は再入力 |
+| 07 | GitHubの最新正式版を確認し、新しい版があれば更新 |
+
+## ワンクリック更新
+
+### v1.2.1以前から初めて移行する場合
+
+旧版には「07」がありません。初回だけ、[最新の正式リリース](https://github.com/LabWLM/TOKAI-Portal-Builder/releases/latest) の **Assets** から `TOKAI-Portal-Builder-バージョン番号.zip` をダウンロードし、旧版とは別のフォルダーに展開してください。v1.3.0の配布ファイル名は `TOKAI-Portal-Builder-1.3.0.zip` です。
+
+1. 新しいBuilderで **00_開発環境を確認.bat** を開き、これまで使っていたゲームの親フォルダーを指定します。旧版の `projects-root.local` に保存先が記録されていれば、そのファイルを新しいBuilder直下にコピーしても構いません。
+2. **02_ソースコードを検査.bat** で従来のゲームを選び、検査結果を確認します。旧版のフォルダーで直接サンプルを改造した方は、旧版を残してそのフォルダーをゲームとして指定してください。
+3. 共通Builderの場所を環境変数や独自のバッチで指定している場合は、新しい展開先に変更します。
+
+### v1.3.0以降の更新手順
+
+1. ビルドと検査を終了します。インターネットに接続し、Builder直下の **07_GitHubの最新版に更新.bat** をダブルクリックします。
+2. 使用中の版とGitHubの最新正式版が表示されます。**新しい正式版があれば確認操作なしで更新が始まります。** 配布ZIPのSHA-256とファイル一覧を照合する間は画面を閉じないでください。
+3. 「更新完了」とバージョン番号が表示されたら完了です。「更新は不要です」と表示された場合はファイルを変更していません。
+
+**最新版の確認だけ**を行う場合は、BuilderのフォルダーでPowerShellを開き、次のコマンドを実行します。
+
+```powershell
+node 92_ビルドツール/update.cjs --check
+```
+
+### 更新範囲とエラー時の対応
+
+通常のビルドはオフラインで使えます。GitHubに接続できない場合は更新せず終了します。
+
+- **ゲームの移動や再登録は不要です。** 保存先の設定、SDK、プロジェクト、サンプルのソース、結合一覧、テスト設定、生成物は更新しません。変更するのは配布一覧にあるツール、同梱ライブラリ、00～06のバッチと説明資料です。
+- 更新対象を自分で編集している場合は、変更を検出すると適用前に停止します。作業内容を別途保存してから配布時のファイルに戻すか、別の場所に最新版を展開してください。
+- 交換前のファイルは `.builder-updates` に保存します。書き込みエラー時は自動で復元を試みます。更新中は画面を閉じないでください。強制終了・停電時の自動復元は保証されません。
+- GitHubのブランチ、ゲームのコード、Portalの保存内容は変更しません。Gitでソースを管理している場合、07によるファイルの差し替えは作業ツリーの変更になります。
 
 ## 新規ゲームの構成
 
@@ -80,3 +112,5 @@ Conquest Dev38はBOT切替と独自回帰試験があるため、選択したゲ
 Extract the release ZIP on Windows. Install Node.js 24 LTS and point `PORTAL_SDK` to the EA Portal SDK folder containing `tsconfig.json`. Run **00** to choose the parent folder for your games. Run **06** once per new game. Edit the game's `02_ソースコード/Main.ts`, then run **01** in the shared Builder and select the game. Import both files from the same output folder only after a successful build.
 
 For an existing project, keep the original folder intact, select it with **02** to check it, then use **01**. Enter 0 for the sample. **03** generates documentation, **04** builds and tests all profiles, and **05** appends new TypeScript files to the default profile. Review the list after registration. Files are concatenated in list order. Only run trusted projects. Offline tests do not establish live server behavior.
+
+On v1.3.0 or later, finish any builds and double-click **07_GitHubの最新版に更新.bat** to install a newer stable GitHub release automatically. To check without installing, run `node 92_ビルドツール/update.cjs --check`. For v1.2.1 or earlier, extract the release ZIP into a separate folder once and select your existing games folder using **00**.
